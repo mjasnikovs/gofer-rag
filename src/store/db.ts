@@ -114,6 +114,19 @@ export async function ftsSearch(text: string, k: number): Promise<StoredChunk[]>
     return results as StoredChunk[]
 }
 
+// Does any passage contain this identifier as a whole word? Used to check a
+// lone expansion term the model offered: a real Godot symbol is in the manual,
+// a stray word shaped like one ("not_applicable", "@NONE") is not. Whole word,
+// because "N_A" is inside JOY_BUTTON_A. Anything but identifier characters is
+// refused, so the term is safe inside the filter.
+export async function corpusMentions(term: string): Promise<boolean> {
+    if (!/^@?[A-Za-z0-9_]+$/.test(term)) return false
+    const table = await getTable()
+    const pattern = `(^|[^A-Za-z0-9_@])${term}([^A-Za-z0-9_]|$)`
+    const rows = await table.query().where(`regexp_like(text, '${pattern}')`).select(['id']).limit(1).toArray()
+    return rows.length > 0
+}
+
 let cachedChapters: string[] | null = null
 async function chapterList(): Promise<string[]> {
     if (!cachedChapters) {

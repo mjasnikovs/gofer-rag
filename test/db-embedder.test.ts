@@ -3,7 +3,7 @@ import {mkdtemp, readFile, rm, writeFile} from 'node:fs/promises'
 import {tmpdir} from 'node:os'
 import {join} from 'node:path'
 import {configure, resetConfiguration} from '../src/config'
-import {EmbedderMismatchError, currentEmbedder, databaseInfo, recreateTable} from '../src/store/db'
+import {EmbedderMismatchError, corpusMentions, currentEmbedder, databaseInfo, recreateTable} from '../src/store/db'
 import type {StoredChunk} from '../src/types'
 
 const directories: string[] = []
@@ -67,5 +67,54 @@ describe('embedder stamp', () => {
     test('a stamp that lies about the vector width is caught by the stored rows', async () => {
         await database(1024)
         expect(databaseInfo()).rejects.toThrow('Differs: vector width 1024 (stamp says 768)')
+    })
+})
+
+// The one lookup that runs a real filter expression against the table, so it is
+// tested against a real table and not a stub.
+describe('corpusMentions', () => {
+    async function corpus(texts: string[]): Promise<void> {
+        const databasePath = await mkdtemp(join(tmpdir(), 'gofer-db-test-'))
+        directories.push(databasePath)
+        configure({databasePath})
+        const width = currentEmbedder().dims
+        await recreateTable(
+            texts.map((text, i) => ({
+                id: `${i}-0`,
+                vector: Array.from({length: width}, (_, j) => (j === i ? 1 : 0)),
+                text,
+                chapter: 'Test',
+                order: i
+            }))
+        )
+    }
+
+    test('finds an identifier that stands as a whole word', async () => {
+        await corpus([
+            'Call move_and_slide() every physics frame.',
+            'Mark it with @export to show it.',
+            '_ready runs once.'
+        ])
+
+        expect(await corpusMentions('move_and_slide')).toBeTrue()
+        expect(await corpusMentions('@export')).toBeTrue()
+        expect(await corpusMentions('_ready')).toBeTrue()
+    })
+
+    test('does not find an identifier that is only part of a longer one', async () => {
+        await corpus(['Press JOY_BUTTON_A to jump.', 'Use @export_range for a slider.'])
+
+        expect(await corpusMentions('N_A')).toBeFalse()
+        expect(await corpusMentions('BUTTON_A')).toBeFalse()
+        expect(await corpusMentions('@export')).toBeFalse()
+        expect(await corpusMentions('JOY_BUTTON_A')).toBeTrue()
+    })
+
+    test('refuses anything that is not an identifier, without touching the table', async () => {
+        await corpus(["it's a test"])
+
+        expect(await corpusMentions("x' OR 1=1 --")).toBeFalse()
+        expect(await corpusMentions('a.b')).toBeFalse()
+        expect(await corpusMentions('')).toBeFalse()
     })
 })

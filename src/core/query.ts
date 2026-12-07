@@ -11,7 +11,15 @@
 import {embedQuery, loadEmbedder} from '../ai/embedder.js'
 import {rerank, loadReranker} from '../ai/reranker.js'
 import {generateAnswer, expandQuery} from '../ai/llm.js'
-import {loadTable, vectorSearch, ftsSearch, titleSearch, matchedTitles, symbolTokens} from '../store/db.js'
+import {
+    loadTable,
+    vectorSearch,
+    ftsSearch,
+    titleSearch,
+    matchedTitles,
+    corpusMentions,
+    symbolTokens
+} from '../store/db.js'
 import {config, getOptions} from '../config.js'
 import type {QueryResult, RankedChunk, StoredChunk} from '../types.js'
 
@@ -27,6 +35,7 @@ export type QueryDependencies = {
     ftsSearch: typeof ftsSearch
     titleSearch: typeof titleSearch
     matchedTitles: typeof matchedTitles
+    corpusMentions: typeof corpusMentions
 }
 
 export const defaultDependencies: QueryDependencies = {
@@ -40,7 +49,8 @@ export const defaultDependencies: QueryDependencies = {
     vectorSearch,
     ftsSearch,
     titleSearch,
-    matchedTitles
+    matchedTitles,
+    corpusMentions
 }
 
 // The LLM is told to emit config.notFoundMessage verbatim when the retrieved
@@ -67,12 +77,19 @@ export async function warmup(dependencies: QueryDependencies = defaultDependenci
 // themselves (Tween, CanvasLayer), which lets titleSearch fire after all.
 // Questions that DO name a title skip expansion: candidate coverage is already
 // 99.99% there, and skipping keeps symbol lookups LLM-free and fast.
+export type GatheredCandidates = {
+    candidates: StoredChunk[]
+    expansion: string
+    titles: string[]
+}
+
 export async function gatherCandidates(
     question: string,
     dependencies: QueryDependencies = defaultDependencies
-): Promise<{candidates: StoredChunk[]; expansion: string; titles: string[]}> {
+): Promise<GatheredCandidates> {
     const titles = await dependencies.matchedTitles(question)
-    const expansion = titles.length > 0 ? '' : await dependencies.expandQuery(question)
+    const proposed = titles.length > 0 ? '' : await dependencies.expandQuery(question)
+    const expansion = (await usableExpansion(proposed, dependencies)) ? proposed : ''
     const text = expansion ? `${question} ${expansion}` : question
     const vector = await dependencies.embedQuery(text)
     const [vectorHits, ftsHits, titleHits] = await Promise.all([
@@ -81,6 +98,49 @@ export async function gatherCandidates(
         dependencies.titleSearch(text, config.titleTopK)
     ])
     return {candidates: mergeCandidates(vectorHits, ftsHits, titleHits), expansion, titles}
+}
+
+// A term LIST vouches for itself: commas, no sentences. A lone term does not —
+// expandQuery lets any single identifier through, and "Sorry" is one. So a bare
+// term is used only when the corpus knows it: it is a chapter title (Tween,
+// RandomNumberGenerator), or it is symbol-shaped and some passage contains it
+// as a whole word (@export, move_and_slide, _ready — but not "not_applicable"
+// or "@NONE"). Appending an unrelated word to the rerank query is what once
+// lifted generic intro chunks from -6 to -1.5 and broke the refusal gate (see
+// llm.ts).
+//
+// An ordinary word that is also a chapter title (Math, Networking) would pass.
+// Probed 2026-12-07: 18 off-topic questions built around such words and 80
+// held-out must-refuse questions. The model offered a term for none of them.
+// Narrowing the rule to distinctive titles would drop "Tween", the lone reply
+// to "smoothly animate a value from one number to another", and that answer.
+let warnedLookupDown = false
+export async function usableExpansion(
+    expansion: string,
+    dependencies: Pick<QueryDependencies, 'matchedTitles' | 'corpusMentions'> = defaultDependencies
+): Promise<boolean> {
+    if (!expansion || expansion.includes(',')) return true
+    if ((await dependencies.matchedTitles(expansion)).length > 0) return true
+    const symbol = expansion.replace(/\(\)$/, '')
+    // What marks a word as code and not English: a leading @ or _ before a
+    // letter (@export, _ready — symbolTokens wants two underscore-joined parts
+    // and misses the one-word virtuals), or an inner underscore. Call
+    // parentheses alone do not: "help()" is still the word help, and the corpus
+    // has it.
+    const shaped = /^[@_][A-Za-z]/.test(symbol) || symbolTokens(symbol).length > 0
+    if (!shaped) return false
+    // The lookup is a convenience, so its failure costs the expansion and not
+    // the retrieval — the same way an unreachable model does.
+    try {
+        return await dependencies.corpusMentions(symbol)
+    } catch (error) {
+        if (!warnedLookupDown)
+            console.warn(
+                `corpus lookup failed (${error instanceof Error ? error.message : String(error)}) — a lone expansion term is not used`
+            )
+        warnedLookupDown = true
+        return false
+    }
 }
 
 export function mergeCandidates(...sources: StoredChunk[][]): StoredChunk[] {
@@ -234,9 +294,12 @@ export type RetrievalDetail = {
 // when expansion pulled it into the pool ("enemy chase the player" left
 // NavigationAgents unkept; with the terms appended it scores +1.8 — measured
 // 2026-07-13). Safe for the refusal gate because off-topic questions get no
-// expansion (expandQuery rejects non-term-list replies) and rerank exactly as
-// before. The detailed form exists so evals measure the production pipeline
-// while still seeing the pool and the expansion.
+// expansion and rerank exactly as before: expandQuery rejects a reply that is
+// not a term list, and a lone term must be one the corpus knows. Measured
+// 2026-12-07 through this function on 80 held-out must-refuse questions (40
+// off-topic, 40 game-adjacent bait), thinking off: none got an expansion. With
+// thinking on, 12 of the 80 did. The detailed form exists so evals measure the
+// production pipeline while still seeing the pool and the expansion.
 export async function retrieveDetailed(
     question: string,
     dependencies: QueryDependencies = defaultDependencies,

@@ -31,7 +31,7 @@ const typedRules = {
 
 export default tseslint.config(
     {
-        ignores: ['**/dist/**', '**/*.d.ts', 'eslint.config.js', '.prettierrc.cjs']
+        ignores: ['**/dist/**', '.pools/**', '**/*.d.ts', 'eslint.config.js', '.prettierrc.cjs']
     },
     js.configs.recommended,
     ...tseslint.configs.recommendedTypeChecked,

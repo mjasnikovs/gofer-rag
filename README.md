@@ -55,10 +55,10 @@ Measured over the 83 labelled questions in this repo's eval sets (`bun run scrip
 
 | `maxPassages` | passages/call | share of the bytes | labelled cases lost |
 | ------------- | ------------- | ------------------ | ------------------- |
-| unset         | 4.65          | 100%               | —                   |
-| 4             | 3.69          | 79%                | none                |
-| 3             | 2.77          | 60%                | 2                   |
-| 2             | 1.86          | 39%                | 6                   |
+| unset         | 4.67          | 100%               | —                   |
+| 4             | 3.70          | 79%                | 1                   |
+| 3             | 2.78          | 60%                | 6                   |
+| 2             | 1.86          | 40%                | 10                  |
 
 Like every option here it is sticky: `configure()` merges into module-level state, so setting it once sets it for the
 process. `GOFER_RAG_MAX_PASSAGES` does the same from the environment.
@@ -84,7 +84,8 @@ this package at a second endpoint. Both model calls — query expansion and answ
 
 ```ts
 const answer = await query('How do I smoothly animate a value?', {
-    complete: async ({system, user, maxTokens}) => myModel.chat({system, user, maxTokens}),
+    complete: async ({system, user, maxTokens, thinking}) =>
+        myModel.chat({system, user, maxTokens, reasoning: thinking === false ? 'off' : 'default'}),
     allowModelDownloads: true
 })
 ```
@@ -94,6 +95,14 @@ dialect. Honour `maxTokens`: it is sized to cover a reasoning model's scratchpad
 truncates the answer away. The prompts and the guards stay in this package: the expansion is still rejected unless it
 comes back as a term list, and the answer is still checked against the refusal gate. A `complete` that throws degrades
 exactly like an unreachable server — expansion is skipped and retrieval runs unexpanded.
+
+Query expansion sets `thinking: false`: its reply is a few class names, and a reasoning pass in front of them took 3.3 s
+against 0.55 s. The right chapter is retrieved as often either way (74 of 80). Turn your provider's reasoning off for
+that request if you can, in whatever form your provider takes it; do not pass the field through as it is. A connection
+that ignores the hint behaves as this package did before: slower, and it refuses fewer questions it should refuse (39
+and 41 of 45 on two held-out sets, against 43 and 43), because a thinking model more often offers terms for a question
+that is not about Godot. The built-in connection turns thinking off on a llama.cpp server by sending
+`chat_template_kwargs: {enable_thinking: false}`, and retries without it if the server answers 400 or 422.
 
 Programmatic calls never prompt. On first use, callers must set `allowModelDownloads: true` or provide a consent
 callback. Without consent, the call fails before downloading and reports model names, sources, destinations, and

@@ -235,6 +235,21 @@ export const config = {
     // answer -0.5 costs, "how big can my game world be before things break",
     // tops out at -2.79. Any floor low enough to keep it lets the discord bait
     // (-0.90) through, and sits within 0.3 of the FIFA one.
+    //
+    // Re-measured 2026-12-07 on a fresh capture, after expansion went
+    // thinking-off (bge on the box for every pool). Epoch 0 is shown. Epochs 1
+    // and 2 read one fundamentals answer fewer at -0.5 (19/20): the expansion
+    // still varied for 4 of the 83 questions.
+    //
+    //   floor      retrieval  paraphrase  fundamentals  realistic  refusals
+    //   none (-inf)      8/8       21/22         20/20      28/30       2/5
+    //   -0.5             8/8       21/22         20/20      26/30       4/5
+    //    0               8/8       21/22         19/20      25/30       4/5
+    //
+    // 75 of 80 (74 in the other two epochs) against 73 before, from the
+    // expansions alone. Three answers came in ("make an object fall with
+    // gravity", "make an enemy chase the player", "make a main menu with
+    // buttons") and one went out, the null-instance 'position' error.
     answerFloor: -0.5,
     // Pairs per rerank forward pass. Every pair in a batch is padded to the
     // longest one, so a single 34-pair batch computes 1.38x the tokens it needs

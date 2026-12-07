@@ -12,6 +12,7 @@
 import {loadEmbedder, embedQuery} from '../src/ai/embedder'
 import {loadReranker, rerank} from '../src/ai/reranker'
 import {expandQuery} from '../src/ai/llm'
+import {usableExpansion} from '../src/core/query'
 import {loadTable, vectorSearch, ftsSearch, titleSearch, matchedTitles} from '../src/store/db'
 import {config} from '../src/config'
 
@@ -34,7 +35,9 @@ console.log()
 const queryStart = performance.now()
 
 const titles = await timed('matchedTitles', () => matchedTitles(question))
-const expansion = titles.length > 0 ? '' : await timed('expandQuery (LLM)', () => expandQuery(question))
+const proposed = titles.length > 0 ? '' : await timed('expandQuery (LLM)', () => expandQuery(question))
+// Same guard as gatherCandidates: a bare reply the corpus does not know is dropped.
+const expansion = (await timed('usableExpansion', () => usableExpansion(proposed))) ? proposed : ''
 const text = expansion ? `${question} ${expansion}` : question
 
 const vector = await timed('embedQuery', () => embedQuery(text))

@@ -9,15 +9,15 @@
     ],
     "How do I declare my own signal and emit it from a script?": [
         "21-5",
-        "418-5",
+        "1645-14",
         "302-42",
-        "453-38",
-        "345-12"
+        "345-11",
+        "1662-2"
     ],
     "How do I run code when a node enters the scene tree?": [
         "363-0",
-        "512-0",
         "373-1",
+        "512-0",
         "361-1",
         "49-4"
     ],
@@ -30,27 +30,27 @@
     ],
     "How do I create a scene instance from code while the game is running?": [
         "362-2",
-        "371-1",
+        "17-0",
         "632-0",
         "45-0",
-        "17-0"
+        "371-1"
     ],
     "How do I get a reference to another node from my script?": [
         "362-0",
-        "374-1",
-        "512-32",
-        "1644-2",
-        "44-2"
+        "302-7",
+        "48-0",
+        "374-0",
+        "21-4"
     ],
     "How do I add a child node from code?": [
-        "512-24",
-        "362-0",
-        "16-1",
+        "1344-24",
         "291-8",
-        "32-0"
+        "362-0",
+        "247-0",
+        "16-1"
     ],
     "How do I move a character with the keyboard?": [
-        "90-1",
+        "90-0",
         "256-2",
         "253-0",
         "33-3",
@@ -58,24 +58,24 @@
     ],
     "How do I read the keys and mouse buttons the player presses?": [
         "195-0",
-        "1306-1",
-        "25-1",
-        "1307-1",
-        "196-1"
+        "953-3",
+        "196-3",
+        "962-0",
+        "20-0"
     ],
     "How do I write my first script and attach it to a node?": [
         "19-0",
         "25-0",
         "18-0",
         "371-4",
-        "45-0"
+        "302-7"
     ],
     "How do I make a variable editable in the inspector?": [
         "1675-2",
         "304-8",
         "341-4",
         "291-3",
-        "1583-0"
+        "1676-27"
     ],
     "How do I store a value that every scene can read?": [
         "1483-0",
@@ -86,205 +86,206 @@
     ],
     "How do I pause the game?": [
         "369-0",
+        "1483-0",
+        "373-0",
         "61-1",
-        "418-3",
-        "1520-7",
-        "1483-0"
+        "1520-7"
     ],
     "How do I save the player progress to a file?": [
         "1239-0",
-        "185-0",
         "186-0",
-        "455-2",
-        "940-0"
+        "1291-0",
+        "185-2",
+        "1478-0"
     ],
     "How do I change to another scene from code?": [
         "367-0",
-        "373-3",
         "372-3",
+        "373-3",
         "1483-1",
-        "362-2"
+        "291-8"
     ],
     "How do I keep the HUD on screen while the camera moves?": [
         "80-0",
+        "539-3",
         "690-0",
-        "539-1",
         "691-0",
-        "70-15"
+        "28-1"
     ],
     "How do I pick a random number?": [
         "1424-0",
+        "208-0",
         "1676-49",
-        "208-2",
-        "337-2",
-        "288-3"
+        "26-1",
+        "245-1"
     ],
     "How do I detect when two objects collide?": [
         "249-0",
         "522-0",
         "252-0",
-        "37-0",
-        "25-5"
+        "25-5",
+        "720-1"
     ],
     "How do I make an object fall with gravity?": [
         "256-2",
-        "33-2",
-        "1422-123",
-        "1412-0",
-        "720-6"
+        "720-0",
+        "700-0",
+        "721-0",
+        "249-6"
     ],
     "How do I play a sound effect?": [
-        "38-4",
+        "528-0",
         "530-0",
-        "162-0",
-        "46-0",
+        "1230-0",
+        "162-1",
         "529-0"
     ],
     "How do I make an enemy chase the player?": [
-        "434-4",
-        "549-0",
+        "210-3",
+        "548-0",
         "253-1",
-        "34-2",
-        "548-0"
+        "90-1",
+        "434-4"
     ],
     "How do I save the player's progress so it persists between sessions?": [
         "185-0",
-        "1239-0",
-        "371-2",
-        "186-0"
+        "1479-0",
+        "186-0",
+        "1478-0",
+        "1239-0"
     ],
     "How do I make the camera smoothly follow the player character?": [
-        "206-1",
+        "265-2",
         "136-1",
-        "265-1",
-        "539-4",
-        "434-5"
+        "434-3",
+        "206-1",
+        "33-3"
     ],
     "How do I play background music in my game?": [
         "38-4",
-        "528-0",
         "29-0",
-        "162-0",
-        "530-0"
+        "528-0",
+        "1624-1",
+        "858-1"
     ],
     "How do I show the player's score as text on the screen?": [
-        "38-0",
         "28-0",
+        "38-0",
+        "80-0",
         "638-1",
-        "27-4",
-        "565-0"
+        "543-1"
     ],
     "How can I pause the game and resume it later?": [
         "369-1",
-        "373-0",
-        "1483-0",
         "1520-7",
-        "1344-27"
+        "1483-0",
+        "61-1",
+        "373-0"
     ],
     "How do I generate random numbers?": [
         "1424-0",
-        "1676-51",
-        "208-1",
+        "208-0",
         "245-1",
-        "337-2"
+        "1676-49",
+        "914-5"
     ],
     "How do I make my game adapt to different screen sizes?": [
-        "402-0",
-        "295-1",
-        "23-0",
+        "295-9",
         "1422-67",
-        "61-1"
+        "402-0",
+        "61-1",
+        "81-1"
     ],
     "How do I create a character that walks and jumps in a platformer?": [
         "253-7",
         "249-8",
         "84-0",
-        "16-0",
-        "256-3"
+        "548-0",
+        "256-2"
     ],
     "How do I switch to another level when the player reaches the exit?": [
+        "1483-1",
+        "372-3",
         "373-3",
-        "1483-0",
-        "24-0",
-        "44-6",
-        "361-1"
+        "361-1",
+        "44-6"
     ],
     "How do I run some code on every frame?": [
         "360-0",
         "49-1",
         "254-0",
         "363-1",
-        "512-43"
+        "249-2"
     ],
     "How do I make one node notify another when something happens?": [
-        "302-42",
         "21-6",
-        "345-11",
-        "49-5",
-        "1662-2"
+        "302-42",
+        "368-1",
+        "345-12",
+        "37-0"
     ],
     "How do I translate my game into multiple languages?": [
-        "149-0",
         "290-0",
         "1517-0",
-        "1645-23",
-        "189-1"
+        "1214-23",
+        "189-8",
+        "1516-0"
     ],
     "How do I keep the UI in place while the camera moves around?": [
         "80-1",
-        "265-1",
-        "691-0",
         "690-0",
-        "539-1"
+        "539-1",
+        "542-0",
+        "511-0"
     ],
     "How do I create copies of a scene from code while the game runs?": [
         "362-2",
-        "291-8",
         "371-1",
-        "372-3",
-        "1483-0"
+        "17-0",
+        "291-8",
+        "1006-0"
     ],
     "How do I find out which object is under the mouse cursor?": [
-        "614-7",
-        "565-35",
         "962-0",
-        "774-33",
-        "1306-2"
+        "964-0",
+        "565-35",
+        "1306-2",
+        "774-30"
     ],
     "How do I smoothly animate a value from one number to another in code?": [
         "1520-0",
-        "138-0",
-        "520-0",
-        "206-1",
-        "798-0"
+        "1423-1",
+        "206-0",
+        "1326-0",
+        "520-0"
     ],
     "How do I read which keys the player is pressing?": [
+        "1306-17",
         "195-0",
-        "25-1",
         "20-0",
-        "1306-18",
-        "512-23"
+        "953-3",
+        "25-1"
     ],
     "How do I store global game state that every scene can access?": [
         "46-1",
+        "373-0",
+        "1483-0",
         "372-0",
-        "374-1",
-        "588-11",
-        "44-5"
+        "38-4"
     ],
     "How do I make objects fall with gravity and bounce off each other?": [
-        "721-0",
+        "26-0",
         "249-1",
-        "701-0",
-        "17-2",
-        "738-0"
+        "498-3",
+        "17-0",
+        "256-2"
     ],
     "How do I add multiplayer over the network to my game?": [
-        "1344-41",
+        "229-2",
         "1285-0",
-        "1329-0",
-        "1330-2",
-        "229-2"
+        "1331-0",
+        "1330-1",
+        "1483-10"
     ],
     "What is a NavigationAgent2D used for?": [
         "663-0",
@@ -317,16 +318,16 @@
     "How do I create an autoload singleton?": [
         "372-0",
         "284-4",
-        "46-2",
-        "1287-9",
-        "1582-16"
+        "38-4",
+        "46-0",
+        "1287-9"
     ],
     "How do I export a variable so it shows in the inspector?": [
-        "304-8",
         "1675-2",
+        "25-0",
         "341-3",
-        "1258-3",
-        "342-0"
+        "304-8",
+        "57-3"
     ],
     "How do I detect when a body enters an Area2D?": [
         "522-0",
@@ -341,85 +342,85 @@
         "33-3",
         "256-2",
         "548-0",
-        "39-5",
-        "249-8"
+        "549-0",
+        "253-2"
     ],
     "why does my sprite look blurry when i scale it up": [
         "1450-65",
         "542-5",
-        "1422-178",
+        "774-23",
         "1173-1",
-        "89-2"
+        "1422-178"
     ],
     "my game freezes for a second when i load a new level": [
-        "1483-0",
         "373-3",
-        "367-0",
+        "1483-0",
         "183-0",
-        "372-3"
+        "372-3",
+        "1006-0"
     ],
     "the game window looks tiny on high resolution screens": [
         "295-1",
-        "58-0",
+        "1422-67",
         "786-12",
-        "1422-60",
-        "457-2"
+        "774-21",
+        "418-1"
     ],
     "how do i stop everything while the menu is open": [
         "369-1",
         "418-4",
-        "1483-0",
-        "201-1",
-        "1520-3"
+        "201-0",
+        "512-27",
+        "1483-4"
     ],
     "how do i use raycst2d to detect walls": [
         "711-0",
-        "254-0",
-        "1410-13",
-        "720-2",
-        "522-1"
+        "522-0",
+        "557-0",
+        "712-0",
+        "730-0"
     ],
     "what does the anmiationplayer node do": [
+        "138-0",
         "521-0",
         "520-0",
         "142-0",
-        "519-0",
-        "799-0"
+        "940-7"
     ],
     "how do i add a colison shape to my player": [
-        "31-1",
-        "24-2",
+        "32-1",
         "433-0",
-        "253-4",
-        "258-2"
+        "34-0",
+        "24-2",
+        "253-4"
     ],
     "how do i export my game to andriod": [
         "173-3",
         "65-9",
-        "272-6",
         "475-3",
-        "167-1"
+        "275-0",
+        "272-6"
     ],
     "how do i move a KinematicBody2D": [
-        "256-2",
         "253-4",
-        "90-0",
-        "249-8",
-        "548-0"
+        "90-1",
+        "256-2",
+        "548-0",
+        "210-3"
     ],
     "can i still use yield to wait for a signal": [
         "302-44",
         "1520-10",
         "337-9",
-        "1354-0",
+        "340-0",
         "1233-0"
     ],
     "how do i change the translation of a Spatial node": [
         "673-12",
-        "1071-2",
+        "733-7",
         "205-3",
-        "716-0",
-        "1666-6"
+        "265-2",
+        "672-3"
     ],
     "whats the difference between Area2D and StaticBody2D": [
         "249-5",
@@ -456,93 +457,94 @@
     "how do i make the camera follow the player": [
         "136-1",
         "265-2",
-        "743-0",
-        "539-3",
-        "33-4"
+        "434-6",
+        "33-4",
+        "743-0"
     ],
     "how do i save the players high score between sessions": [
         "1239-0",
-        "185-0"
+        "185-0",
+        "1443-1"
     ],
     "how do i play a sound effect when the player gets hit": [
+        "38-4",
+        "528-1",
         "529-0",
-        "162-1",
-        "25-5",
-        "530-5",
-        "528-0"
+        "162-0",
+        "1230-0"
     ],
     "how do i make my character jump": [
-        "33-2",
-        "434-4",
         "253-7",
-        "256-2",
-        "32-0"
+        "33-2",
+        "249-9",
+        "36-2",
+        "549-0"
     ],
     "how do i show a health bar above the player": [],
     "whats the difference between preload and load": [
         "51-2",
-        "1675-20",
+        "1675-19",
         "371-1",
-        "48-0",
-        "717-0"
+        "717-0",
+        "183-0"
     ],
     "how do i detect when the player clicks on a sprite": [
         "749-2",
-        "196-4",
+        "25-2",
         "24-0",
-        "25-5",
-        "554-3"
+        "196-4",
+        "557-0"
     ],
     "how do i make my character look at the mouse": [
         "90-1",
-        "1050-0",
-        "434-5",
-        "548-0",
-        "136-2"
+        "368-1",
+        "672-0",
+        "962-0",
+        "81-2"
     ],
     "how do i make an online multiplayer game": [
         "229-10",
-        "1344-41",
-        "1329-0",
-        "1330-0",
-        "1285-0"
+        "1483-10",
+        "1285-0",
+        "1331-0",
+        "1330-1"
     ],
     "does godot support c#": [
         "310-0",
-        "351-0",
-        "469-0",
         "4-1",
-        "18-2"
+        "351-0",
+        "18-2",
+        "2-11"
     ],
     "how big can my game world be before things break": [],
     "how do i make a main menu with buttons": [
-        "1582-3",
         "285-1",
-        "1422-1",
-        "1322-0",
-        "1483-4"
+        "1582-1",
+        "565-34",
+        "654-0",
+        "653-0"
     ],
     "i get the error Attempt to call function 'play' in base 'null instance' on a null instance": [
         "25-3",
         "366-2",
+        "1230-0",
         "512-31",
-        "1290-0",
-        "1230-0"
+        "1290-0"
     ],
     "Invalid get index 'position' (on base: 'null instance')": [
+        "701-0",
         "721-2",
         "218-14",
-        "701-0",
-        "1344-31",
-        "523-1"
+        "549-0",
+        "703-0"
     ],
     "how do i make a discord bot in gdscript": [],
     "how do i import my unity project into godot": [
         "146-0",
-        "17-1",
-        "286-2",
+        "64-1",
         "56-1",
-        "150-0"
+        "464-0",
+        "463-0"
     ],
     "whats the best pizza topping": []
 }

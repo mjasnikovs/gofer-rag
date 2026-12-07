@@ -3,6 +3,11 @@
 Written 2026-08-19, when `godot_docs_search` was measured at 23.5% of the
 consuming agent's total tool output. Nothing here is estimated.
 
+**Update 2026-12-07.** The pools were recaptured when query expansion went
+thinking-off, and the ceilings read differently on them: 4 loses one labelled
+case, 3 loses six, 2 loses ten (`bun run scripts/ab-cut.ts`). Every number below
+is from the 2026-08-19 capture, where 4 lost none.
+
 ## The problem was not the number, it was the ordering
 
 gofer needed fewer passages and had an obvious lever: it already sliced the

@@ -27,6 +27,34 @@ type ChatCompletionResponse = {
     choices: ChatChoice[]
 }
 
+// How a llama.cpp server is told to skip the reasoning pass for one request.
+// Measured 2026-12-07 against the local llama.cpp server, which was serving
+// Qwen3.8-27B-UD-Q4_K_XL started with `--reasoning on` (the server ignores the
+// model name in config, so that default says nothing about what ran): this
+// field cut the expansion call from 3.3 s mean / 12.2 s worst to 0.55 s / 0.95 s
+// over 216 calls. `reasoning_effort: "none"` is NOT a substitute — the same
+// server answered the question in prose instead of listing terms.
+type ThinkingOff = {
+    chat_template_kwargs: {enable_thinking: false}
+}
+
+const THINKING_OFF: ThinkingOff = {chat_template_kwargs: {enable_thinking: false}}
+
+// Server-and-model pairs that refused the field above and answered without it.
+// Keyed by both, because one gateway URL can front several providers.
+const rejectsThinkingSwitch = new Set<string>()
+
+// How many times in a row a pair refused the body with the field and accepted
+// it without. An error that names the field settles it at once. One that does
+// not could be a passing fault, so it takes this many in a row.
+const refusalsInARow = new Map<string, number>()
+const REFUSALS_TO_REMEMBER = 3
+
+export function resetThinkingSwitchMemory(): void {
+    rejectsThinkingSwitch.clear()
+    refusalsInARow.clear()
+}
+
 type FetchFunction = (input: string | URL | Request, init?: RequestInit) => Promise<Response>
 
 const SYSTEM_PROMPT = [
@@ -46,9 +74,10 @@ const SYSTEM_PROMPT = [
 // against the non-reasoning model this was tuned on (2026-07-13). The same
 // prompt against a reasoning model costs 5.5-29.4s (mean 11.2s, measured
 // 2026-08-16) because the terms now arrive after a scratchpad — see
-// EXPAND_MAX_TOKENS. Only questions that name no chapter title pay it, and a
-// host that wants the old latency back can inject a non-reasoning connection
-// through the `complete` option instead.
+// EXPAND_MAX_TOKENS. Only questions that name no chapter title pay it. Since
+// 2026-12-07 the call asks for no reasoning pass (THINKING_OFF below, and
+// `thinking: false` on the request for a host-supplied `complete`), which
+// brings it back to ~0.55s where the server honours it.
 //
 // The Godot-4-naming line stops the model emitting Godot 3 class names
 // (Physics2DDirectSpaceState etc.), which only match the "Upgrading from
@@ -75,8 +104,36 @@ const EXPAND_PROMPT = [
 // prose ("This query is unrelated ..."), and appending THAT inflated generic
 // intro chunks from -6 to -1.5, breaking the refusal gate (measured
 // 2026-07-13). A term list has commas and no sentence punctuation.
+//
+// Three more marks of prose, each checked against the 585 real term lists
+// captured on 2026-12-07 (thinking on and off), none of which they reject:
+//   - an item of four words or more. A class name or doc topic is shorter; a
+//     clause is not ("Sorry, this question is not about Godot").
+//   - a closing ? or !, or a closing full stop after an item of three words.
+//     Some models close a list with a full stop, so that alone is allowed.
+//   - fewer than two items: "Sorry," has a comma and nothing after it.
+// And NONE in any case, since "None, sorry" is the same refusal.
+const words = (item: string) => item.trim().split(/\s+/).length
+const items = (s: string) => s.split(',').filter(item => item.trim())
+const readsLikeProse = (s: string) => /[!?]$/.test(s) || items(s).some(item => words(item) >= (s.endsWith('.') ? 3 : 4))
 const looksLikeTermList = (s: string) =>
-    s.length > 0 && s.length < 300 && s.includes(',') && !s.includes('. ') && !/\bNONE\b/.test(s)
+    s.length > 0
+    && s.length < 300
+    && items(s).length >= 2
+    && !s.includes('. ')
+    && !readsLikeProse(s)
+    && !/\bNONE\b/i.test(s)
+
+// With thinking off the model often answers with ONE term and no list around
+// it: "Tween", "@export", "RandomNumberGenerator" (5 of the 72 untitled eval
+// questions, measured 2026-12-07). The comma rule above threw those away, and
+// with them the expansion — 73/72/72 answers over three epochs against 75/74/74
+// once they are kept. This only says the reply has the SHAPE of one identifier;
+// "Sorry" has it too, so gatherCandidates still checks that a bare term is a
+// real chapter title or a symbol before it uses one.
+// A method may carry its parentheses, as it does inside the lists the model
+// writes: queue_free().
+const isBareTerm = (s: string) => /^@?[A-Za-z_]\w*(\(\))?$/.test(s) && s.length < 80 && !/^@?none(\(\))?$/i.test(s)
 
 // A reasoning model spends its budget thinking BEFORE it writes anything, so
 // the budget has to cover the scratchpad plus the answer. Measured 2026-08-16
@@ -91,8 +148,11 @@ const looksLikeTermList = (s: string) =>
 //   max_tokens 2048   24/24 finish_reason "stop", worst reply 1491 tokens,
 //                     mean 490 — 37% headroom over the worst
 //
-// /no_think in the prompt does not stop it, and neither does the provider's
-// reasoning-off switch (both probed) — budget for thinking as the normal case.
+// /no_think in the prompt does not stop it, and neither did the provider's
+// reasoning-off switch on that build (both probed). The per-request
+// THINKING_OFF field does work on the current server, and a compliant reply is
+// then ~13 tokens — but a server or a host connection may ignore it, so the
+// budget still covers a full scratchpad.
 const EXPAND_MAX_TOKENS = 2048
 
 // Wall clock for the same 24 replies: mean 11.2s, worst 29.4s (the 1491-token
@@ -141,18 +201,42 @@ async function completeChat(
         {role: 'system', content: request.system},
         {role: 'user', content: request.user}
     ]
-    const res = await fetcher(`${options.llmBaseUrl}/chat/completions`, {
-        method: 'POST',
-        headers: {'Content-Type': 'application/json'},
-        body: JSON.stringify({
-            model: options.llmModel,
-            messages,
-            temperature,
-            max_tokens: request.maxTokens,
-            stream: false
-        }),
-        ...(timeoutMs === undefined ? {} : {signal: AbortSignal.timeout(timeoutMs)})
-    })
+    // One deadline for the whole call, so a retry cannot double the wait.
+    const signal = timeoutMs === undefined ? undefined : AbortSignal.timeout(timeoutMs)
+    const post = (extra: ThinkingOff | undefined) =>
+        fetcher(`${options.llmBaseUrl}/chat/completions`, {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({
+                model: options.llmModel,
+                messages,
+                temperature,
+                max_tokens: request.maxTokens,
+                stream: false,
+                ...extra
+            }),
+            ...(signal ? {signal} : {})
+        })
+    const server = `${options.llmBaseUrl} ${options.llmModel}`
+    const quiet = request.thinking === false && !rejectsThinkingSwitch.has(server) ? THINKING_OFF : undefined
+    let res = await post(quiet)
+    // The field is a llama.cpp extension. A strict OpenAI-compatible server may
+    // refuse a body that carries it — 400, or 422 from a schema validator — so
+    // that answer gets one more try without it: the call is then merely as slow
+    // as it was before, not lost. A server that keeps doing this is remembered
+    // and not offered the field again; see refusalsInARow for when.
+    if (quiet && (res.status === 400 || res.status === 422)) {
+        const refusal = await res.text()
+        res = await post(undefined)
+        const count = res.ok ? (refusalsInARow.get(server) ?? 0) + 1 : 0
+        refusalsInARow.set(server, count)
+        if (res.ok && (/chat_template_kwargs|enable_thinking/.test(refusal) || count >= REFUSALS_TO_REMEMBER)) {
+            rejectsThinkingSwitch.add(server)
+            console.warn(
+                `${options.llmBaseUrl} refused chat_template_kwargs for ${options.llmModel} — query expansion runs with the model's default thinking, which is slower`
+            )
+        }
+    } else if (quiet && res.ok) refusalsInARow.delete(server)
     if (!res.ok) throw new Error(`LLM request failed: ${res.status} ${await res.text()}`)
     return messageText((await res.json()) as ChatCompletionResponse)
 }
@@ -165,12 +249,12 @@ let warnedExpansionDown = false
 export async function expandQuery(question: string, fetcher: FetchFunction = fetch): Promise<string> {
     try {
         const terms = await completeChat(
-            {system: EXPAND_PROMPT, user: question, maxTokens: EXPAND_MAX_TOKENS},
+            {system: EXPAND_PROMPT, user: question, maxTokens: EXPAND_MAX_TOKENS, thinking: false},
             0,
             EXPAND_TIMEOUT_MS,
             fetcher
         )
-        return looksLikeTermList(terms) ? terms : ''
+        return looksLikeTermList(terms) || isBareTerm(terms) ? terms : ''
     } catch (err) {
         if (!warnedExpansionDown)
             console.warn(

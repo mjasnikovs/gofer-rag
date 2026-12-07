@@ -7,7 +7,7 @@
 // because splitting them is what pins the expansions:
 //
 //   --pools    needs llama.cpp (query expansion), no reranker.
-//              bun run scripts/capture-pools.ts --pools [--epochs 3]
+//              bun run scripts/capture-pools.ts --pools [--epochs=3]
 //
 //   --scores   needs the GPU rerank box, NOT llama.cpp. Reads the expansions
 //              the pool phase recorded and never re-rolls them, so every later
@@ -78,18 +78,33 @@ async function capturePools(): Promise<void> {
     const asked = questions()
     const pools: CapturedPool[] = []
     const pinned = expansionsFrom ? loadPools(expansionsFrom).pools : undefined
+    const replied = new Set<string>()
 
     for (let epoch = 0; epoch < epochs; epoch++) {
         for (const [question, suites] of asked) {
             const old = pinned?.find(p => p.question === question && p.epoch === epoch)
             if (pinned && !old) throw new Error(`${expansionsFrom} has no pool for epoch ${epoch}: ${question}`)
-            const dependencies =
-                old ? {...defaultDependencies, expandQuery: () => Promise.resolve(old.expansion)} : undefined
-            const {candidates, expansion, titles} = await gatherCandidates(question, dependencies)
+            // Whether the model replied at all is noted for the starvation
+            // check below. gatherCandidates drops a lone term the corpus does
+            // not know, and that must not read as "the model said nothing".
+            const expandQuery = async (text: string) => {
+                const reply = old ? old.expansion : await defaultDependencies.expandQuery(text)
+                if (reply) replied.add(`${epoch} ${text}`)
+                return reply
+            }
+            const {candidates, expansion, titles} = await gatherCandidates(question, {
+                ...defaultDependencies,
+                expandQuery
+            })
             // Titles decide whether expansion runs at all, so a pinned expansion
             // is only the same input if the titles are the same too.
             if (old && JSON.stringify(titles) !== JSON.stringify(old.titles))
                 throw new Error(`titles moved for "${question}": ${old.titles.join(', ')} -> ${titles.join(', ')}`)
+            // A pinned lone term goes through the same corpus guard as a live
+            // one. If this store no longer knows it, the pool would be built
+            // without it and the two captures would stop being a pair.
+            if (old && expansion !== old.expansion)
+                throw new Error(`pinned expansion dropped for "${question}": "${old.expansion}" -> "${expansion}"`)
             const symbols = symbolTokens(question)
             pools.push({
                 question,
@@ -129,10 +144,13 @@ async function capturePools(): Promise<void> {
     // off it is worthless, so make that loud rather than discovering it later.
     const refusable = offTopic()
     const answerable = pools.filter(p => p.titles.length === 0 && !refusable.has(p.question))
-    const starved = answerable.filter(p => p.expansion === '')
+    // With pinned expansions no model was asked, so none can have been starved:
+    // an empty one is whatever the pinned capture held, already judged there.
+    const starved = pinned ? [] : answerable.filter(p => !replied.has(`${p.epoch} ${p.question}`))
+    const expanded = answerable.filter(p => p.expansion !== '').length
     console.log(`pools: ${pools.length} written to ${FULL} (${asked.size} questions x ${epochs} epoch(s))`)
     console.log(
-        `expansion: ${answerable.length - starved.length}/${answerable.length} answerable title-less questions expanded`
+        `expansion: ${expanded}/${answerable.length} answerable title-less questions expanded, ${starved.length} got no reply`
     )
     if (starved.length > 2) {
         console.error(`CONTAMINATED — ${starved.length} answerable questions got no expansion, so the`)

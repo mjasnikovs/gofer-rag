@@ -15,6 +15,10 @@
 // went to [] — discord bot, health bar, main menu, how big can my world be — and
 // all four were already counted wrong by their eval sets, so the suites did not
 // move. scripts/ab-floor.ts is the paired measurement.
+//
+// The POOLS were recaptured on 2026-12-07, when query expansion went
+// thinking-off: new expansions mean new pools, so the golden sets were
+// regenerated with them. rankCandidates did not change.
 
 import {describe, expect, test} from 'bun:test'
 import {rankCandidates, defaultCut, type CutPolicy} from '../src/core/query'

@@ -72,6 +72,16 @@ export type LlmCompletionRequest = {
     system: string
     user: string
     maxTokens: number
+    // false = this call wants no reasoning pass. Query expansion sets it: the
+    // reply is a handful of class names, and a scratchpad in front of it cost
+    // 3.3 s against 0.55 s (measured 2026-12-07). A host that owns the
+    // connection should turn its provider's thinking off for this request if
+    // it can. One that ignores the hint behaves as before this field existed:
+    // slower, and a thinking model more often offers terms for a question that
+    // is not about Godot, which costs refusals (39 and 41 of 45 on two
+    // held-out sets, against 43 and 43). Read the field; do not pass this
+    // object on whole, since a provider may know `thinking` by another shape.
+    thinking?: boolean
 }
 
 // A host-supplied chat completion, so a consumer that already has a configured

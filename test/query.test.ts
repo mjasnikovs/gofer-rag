@@ -54,6 +54,7 @@ const dependencies = (overrides: DependencyOverrides = {}): QueryDependencies =>
     ftsSearch: () => Promise.resolve([]),
     titleSearch: () => Promise.resolve([]),
     matchedTitles: () => Promise.resolve([]),
+    corpusMentions: () => Promise.resolve(false),
     ...overrides
 })
 
@@ -312,6 +313,87 @@ describe('query orchestration', () => {
 
         expect(rerankQuestion).toBe('move player CharacterBody2D, movement')
         expect(result.kept[0]?.chapter).toBe('CharacterBody2D')
+    })
+
+    test('uses a bare expansion term that is a chapter title or a symbol the corpus contains', async () => {
+        const titlesOf = (text: string) => Promise.resolve(text === 'Tween' ? ['Tween'] : [])
+        const asked: string[] = []
+        const mentions = (term: string) => {
+            asked.push(term)
+            return Promise.resolve(true)
+        }
+        for (const term of ['Tween', '@export', 'move_and_slide', 'queue_free()', '_ready']) {
+            const result = await gatherCandidates(
+                'how do I animate a value',
+                dependencies({
+                    expandQuery: () => Promise.resolve(term),
+                    matchedTitles: titlesOf,
+                    corpusMentions: mentions
+                })
+            )
+            expect(result.expansion).toBe(term)
+        }
+        // A title needs no lookup, and a method is looked up without its parentheses.
+        expect(asked).toEqual(['@export', 'move_and_slide', 'queue_free', '_ready'])
+    })
+
+    test('drops a bare expansion term the corpus does not know', async () => {
+        for (const term of ['Sorry', 'not_applicable', '@NONE']) {
+            const searched: string[] = []
+            const result = await gatherCandidates(
+                'how do I animate a value',
+                dependencies({
+                    expandQuery: () => Promise.resolve(term),
+                    ftsSearch: text => {
+                        searched.push(text)
+                        return Promise.resolve([])
+                    }
+                })
+            )
+
+            expect(result.expansion).toBe('')
+            expect(searched).toEqual(['how do I animate a value'])
+        }
+    })
+
+    test('does not count a bare underscore or at-sign as a symbol', async () => {
+        // Call parentheses do not make an English word a symbol either.
+        for (const term of ['_', '__', '_9', 'help()', 'sorry()']) {
+            const result = await gatherCandidates(
+                'how do I animate a value',
+                dependencies({
+                    expandQuery: () => Promise.resolve(term),
+                    corpusMentions: () => Promise.resolve(true)
+                })
+            )
+            expect(result.expansion).toBe('')
+        }
+    })
+
+    test('retrieves unexpanded when the corpus lookup fails', async () => {
+        const result = await gatherCandidates(
+            'how do I animate a value',
+            dependencies({
+                expandQuery: () => Promise.resolve('move_and_slide'),
+                corpusMentions: () => Promise.reject(new Error('regexp_like is not supported')),
+                vectorSearch: () => Promise.resolve([chunk('1', 'Tween')])
+            })
+        )
+
+        expect(result.expansion).toBe('')
+        expect(result.candidates).toHaveLength(1)
+    })
+
+    test('does not look a plain word up in the corpus, where every word would be found', async () => {
+        const result = await gatherCandidates(
+            'how do I animate a value',
+            dependencies({
+                expandQuery: () => Promise.resolve('Sorry'),
+                corpusMentions: () => Promise.resolve(true)
+            })
+        )
+
+        expect(result.expansion).toBe('')
     })
 
     test('returns not found without generating an answer when retrieval fails', async () => {
